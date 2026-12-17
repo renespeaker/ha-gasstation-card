@@ -19,9 +19,10 @@ import {
   sortRows,
   summary,
   isFavorite,
+  openingLines,
 } from './logic.js';
 
-const VERSION = '0.1.4';
+const VERSION = '0.1.5';
 const DESIGN_W = 1280;
 const DESIGN_H = 1024;
 const HOUR = 3600000;
@@ -102,6 +103,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .top .nm{flex:1;min-width:0}
 .top .nm b{font-size:28px;font-weight:700;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .top .nm span{display:block;font-size:13.5px;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .nm .oh{font-size:13px;margin-top:3px}
 .top .nm .facts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .top .big{text-align:right}
 .top .big b{font-size:64px;font-weight:700;line-height:.95;display:block;white-space:nowrap}
@@ -368,10 +370,29 @@ class HaGasstationCard extends HTMLElement {
   }
 
 
+  /** Öffnungszeiten über den Dienst tankerkoenig.get_opening_times holen (einmal am Tag je Tankstelle). */
+  _loadOpening(id) {
+    this._oh = this._oh || {};
+    const c = this._oh[id];
+    if (!id || !this._hass || (c && (c.busy || Date.now() - c.at < 24 * HOUR))) return c;
+    this._oh[id] = { ...(c || {}), busy: true, at: Date.now() };
+    this._hass.callWS({ type: 'call_service', domain: 'tankerkoenig', service: 'get_opening_times', target: { entity_id: id }, return_response: true })
+      .then((res) => {
+        const r = (res && res.response && (res.response[id] || res.response)) || null;
+        this._oh[id] = { at: Date.now(), lines: openingLines(r), overrides: (r && r.overrides) || [] };
+        this._queue();
+      })
+      .catch(() => { this._oh[id] = { at: Date.now(), lines: [] }; });
+    return this._oh[id];
+  }
+
   _detailHtml(r, rows, now) {
     const liters = Number(this._config.liters) || 60;
     const addr = [r.street, [r.postcode, r.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
     const best = rows.find((x) => x.id === this._best);
+    const oh = r.open ? this._loadOpening(r.open) : null;
+    const ohText = oh && oh.lines && oh.lines.length ? `Geöffnet ${oh.lines.join(' · ')}` : '';
+    const ovr = oh && oh.overrides && oh.overrides.length ? ` · Abweichend: ${oh.overrides.map(String).join(', ')}` : '';
     const facts = [
       r.km !== null ? `<span class="pill">${esc(kmText(r.km))} Luftlinie</span>` : '',
       r.isOpen === true ? '<span class="pill good">geöffnet</span>' : r.isOpen === false ? '<span class="pill bad">geschlossen</span>' : '',
@@ -392,7 +413,7 @@ class HaGasstationCard extends HTMLElement {
     const days = Math.max(1, Number(this._config.days) || 28);
     const hmProf = prof || area;
     return `<div class="top">
-        <div class="nm"><b>${isFavorite(r, this._config.favorite) ? '<span class="star">★</span>' : ''}${esc(r.name)}</b>${addr ? `<span>${esc(addr)}</span>` : ''}<div class="facts">${facts}</div></div>
+        <div class="nm"><b>${isFavorite(r, this._config.favorite) ? '<span class="star">★</span>' : ''}${esc(r.name)}</b>${addr ? `<span>${esc(addr)}</span>` : ''}${ohText ? `<span class="oh">${esc(ohText + ovr)}</span>` : ''}<div class="facts">${facts}</div></div>
         <button class="big" data-a="more" data-id="${esc(r.id)}"><b class="num ${r.id === this._best ? 'good' : ''}">${priceHtml(r.cur)}<small>€</small></b><span>${esc(FUELS[this._fuel])} je Liter${r.since && r.cur !== null ? ` · seit ${hhmm(r.since)}` : ''}</span></button>
       </div>
       <div class="box"><h3>${ic('chart')}Verlauf · letzte ${SPAN} Std.</h3>${this._chart(r, rows, now)}

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fuelOf, brandName, niceStreet, findStations, fuelsAvailable, splitPrice, euro, ctText, kmText, buildProfile, typicalAt, mergeProfiles, heat, historyPoints, sortRows, summary, isFavorite } from '../src/logic.js';
+import { fuelOf, brandName, niceStreet, findStations, fuelsAvailable, splitPrice, euro, ctText, kmText, buildProfile, typicalAt, mergeProfiles, heat, historyPoints, sortRows, summary, isFavorite, openingLines } from '../src/logic.js';
 import { makeHass, NOW } from './fixture.mjs';
 
 test('Sorte erkennen', () => {
@@ -132,4 +132,10 @@ test('Mit Tankerkönig keine doppelten eigenen Sensoren', () => {
   const h = makeHass();
   h.states['sensor.benzinpreis_q1_selbstgebaut_super_e10'] = { state: '1.7', attributes: { friendly_name: 'Benzinpreis Q1 Selbstgebaut Super E10', unit_of_measurement: '€' } };
   assert.equal(findStations(h).length, 21);
+});
+
+test('Öffnungszeiten', () => {
+  assert.deepEqual(openingLines({ opening_times: [{ days: 'Mo-Sa', start_time: '06:00:00', end_time: '22:00:00' }, { days: 'So, Feiertag', start_time: '08:00:00', end_time: '20:00:00' }] }), ['Mo-Sa 6:00–22:00', 'So, Feiertag 8:00–20:00']);
+  assert.deepEqual(openingLines({ opening_times: [{ days: 'Mo-So', start_time: '00:00:00', end_time: '23:59:59' }] }), ['rund um die Uhr']);
+  assert.deepEqual(openingLines(null), []);
 });

@@ -15,7 +15,7 @@ Gleiches Aussehen wie die anderen Wall-Panel-Karten, hell und dunkel, siehe [doc
 - **Kopf:** die Lieblingstankstelle (`favorite`) und wie viel sie gerade teurer ist als die günstigste, ohne Favorit die günstigste geöffnete Tankstelle und was man gegenüber der teuersten bei einer Tankfüllung spart. Umschalter E10 / E5 / Diesel, Uhrzeit und Datum.
 - **Liste links:** jede Tankstelle (Marke, darunter die Straße) mit Entfernung (Luftlinie ab Home), Preis wie an der Säule (1,68⁹) und Aufschlag gegenüber der günstigsten in Cent. Sortiert nach Preis, geschlossene Tankstellen grau am Ende. Antippen wählt die Tankstelle.
 - **Rechts, für die gewählte Tankstelle:**
-  - Preis, Adresse, geöffnet oder geschlossen, Preis für die Tankfüllung und was sie mehr kostet als bei der günstigsten. Antippen des Preises öffnet den Verlauf von Home Assistant.
+  - Preis, Adresse, Öffnungszeiten (über den Dienst `tankerkoenig.get_opening_times`, sofern deine Home-Assistant-Version ihn hat), geöffnet oder geschlossen, Preis für die Tankfüllung und was sie mehr kostet als bei der günstigsten. Antippen des Preises öffnet den Verlauf von Home Assistant.
   - **Verlauf der letzten 48 Stunden:** diese Tankstelle kräftig, alle anderen blass, gestrichelt der jeweils günstigste Preis im Umkreis. Ersetzt das bisherige ApexCharts-Diagramm.
   - **Wann tanken:** Wochenraster Montag bis Sonntag × 0 bis 23 Uhr, wie viele Cent der Preis üblicherweise über der günstigsten Stunde der Woche liegt. Grün = günstig, gelb = mittel, rot = teuer. Der Rahmen zeigt die aktuelle Stunde.
   - **Die nächsten Stunden:** üblicher Preis dieser Tankstelle für die nächsten 12 Stunden, die günstigste Stunde grün, die teuerste rot.
