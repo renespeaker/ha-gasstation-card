@@ -12,7 +12,7 @@ Gleiches Aussehen wie die anderen Wall-Panel-Karten, hell und dunkel, siehe [doc
 
 ## Was die Karte zeigt
 
-- **Kopf:** die günstigste geöffnete Tankstelle und was man gegenüber der teuersten bei einer Tankfüllung spart. Umschalter E10 / E5 / Diesel, Uhrzeit und Datum.
+- **Kopf:** die Lieblingstankstelle (`favorite`) und wie viel sie gerade teurer ist als die günstigste, ohne Favorit die günstigste geöffnete Tankstelle und was man gegenüber der teuersten bei einer Tankfüllung spart. Umschalter E10 / E5 / Diesel, Uhrzeit und Datum.
 - **Liste links:** jede Tankstelle mit Entfernung (Luftlinie ab Home), Preis wie an der Säule (1,68⁹) und Aufschlag gegenüber der günstigsten in Cent. Sortiert nach Preis, geschlossene Tankstellen grau am Ende. Antippen wählt die Tankstelle.
 - **Rechts, für die gewählte Tankstelle:**
   - Preis, Adresse, geöffnet oder geschlossen, Preis für die Tankfüllung und was sie mehr kostet als bei der günstigsten. Antippen des Preises öffnet den Verlauf von Home Assistant.
@@ -51,6 +51,7 @@ path: tanken
 cards:
   - type: custom:ha-gasstation-card
     theme: auto
+    favorite: sensor.benzinpreis_q1_scherer_super_e10
 ```
 
 Das reicht: Die Karte findet alle Tankerkönig-Sensoren selbst, fasst E10, E5 und Diesel je Tankstelle zusammen und nimmt Marke und Straße als Namen. Weitere Optionen ([Beispiel](examples/wandpanel.yaml)):
@@ -59,6 +60,7 @@ Das reicht: Die Karte findet alle Tankerkönig-Sensoren selbst, fasst E10, E5 un
 |---|---|
 | `theme` | `light` (Standard), `dark` oder `auto` (folgt Home Assistant) |
 | `title` | Überschrift, Standard „Tanken“ |
+| `favorite` | Lieblingstankstelle: ein Preissensor von ihr (oder Text wie `Q1 Fränkische`). Bekommt einen Stern, ist beim Öffnen gewählt, und der Kopf sagt, wie viel sie teurer ist als die günstigste |
 | `fuel` | Sorte beim Öffnen: `e10` (Standard), `e5` oder `diesel` |
 | `liters` | Tankfüllung in Litern, Standard 60 |
 | `sort` | `price` (Standard) oder `distance` |

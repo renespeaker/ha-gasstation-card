@@ -256,20 +256,38 @@ function sortRows(rows, by = 'price') {
   return rows.slice().sort((a, b) => rank(a) - rank(b) || (by === 'distance' ? (a.km ?? 99) - (b.km ?? 99) : (a.cur ?? 9) - (b.cur ?? 9)) || (a.km ?? 99) - (b.km ?? 99) || a.name.localeCompare(b.name, 'de'));
 }
 
-/** Zusammenfassung für den Kopf: günstigste geöffnete Tankstelle und Spanne. */
-function summary(rows, liters = 60) {
+/** Ist das die Lieblingstankstelle? `fav` ist ein Preissensor der Tankstelle oder ein Text wie „Q1 Fränkische“. */
+function isFavorite(st, fav) {
+  if (!fav || !st) return false;
+  const f = String(fav).trim();
+  if (/^sensor\./.test(f)) return Object.values(st.fuels || {}).includes(f);
+  const hay = `${st.name} ${st.brand} ${st.street}`.toLowerCase();
+  return f.toLowerCase().split(/\s+/).every((w) => hay.includes(w));
+}
+
+/** Zusammenfassung für den Kopf: Lieblingstankstelle gegen die günstigste, sonst günstigste und Spanne. */
+function summary(rows, liters = 60, fav = null) {
   const open = rows.filter((r) => r.cur !== null && r.isOpen !== false);
   if (!open.length) return { text: rows.some((r) => r.cur !== null) ? 'Gerade hat keine Tankstelle geöffnet' : 'Noch keine Preise', tone: 'none', best: null };
   const best = open.reduce((a, b) => (b.cur < a.cur || (b.cur === a.cur && (b.km ?? 99) < (a.km ?? 99)) ? b : a));
   const worst = open.reduce((a, b) => (b.cur > a.cur ? b : a));
   const p = splitPrice(best.cur);
+  const f = fav ? rows.find((r) => isFavorite(r, fav) && r.cur !== null) : null;
+  if (f) {
+    const fp = splitPrice(f.cur);
+    const head = `${f.name}${f.street ? ` ${f.street}` : ''} ${fp.main}${fp.sup} €`;
+    if (f.isOpen === false) return { text: `${head}, gerade geschlossen · am günstigsten: ${best.name} ${p.main}${p.sup} €`, tone: 'warn', best };
+    const d = f.cur - best.cur;
+    if (d < 0.005) return { text: `${head} · gerade am günstigsten`, tone: 'good', best };
+    return { text: `${head} · ${ctText(d)} ggü. ${best.name}${best.street ? ` ${best.street}` : ''} (${euro(d * liters)} bei ${liters} L)`, tone: d >= 0.03 ? 'warn' : 'good', best };
+  }
   const spread = worst.cur - best.cur;
   const save = spread > 0.004 ? ` · ${euro(spread * liters)} weniger als bei ${worst.name}` : '';
   return { text: `Am günstigsten: ${best.name}${best.street ? ` ${best.street}` : ''} · ${p.main}${p.sup} €${save}`, tone: 'good', best };
 }
 
 
-const VERSION = '0.1.0';
+const VERSION = '0.1.1';
 const DESIGN_W = 1280;
 const DESIGN_H = 1024;
 const HOUR = 3600000;
@@ -316,7 +334,9 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .head .t{flex:1;min-width:0}
 .head .t b{font-size:26px;font-weight:700;display:block}
 .head .t span{font-size:15px;font-weight:600;display:block;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.head .t span.good{color:var(--good)}
+.head .t span.good{color:var(--good)}.head .t span.warn{color:var(--warn)}
+.star{color:var(--accent);margin-right:4px}
+.top .nm b .star{display:inline;font-size:inherit;color:var(--accent);margin:0 8px 0 0}
 .seg{display:flex;border:1px solid var(--border);border-radius:10px;overflow:hidden;flex:none}
 .seg button{height:44px;padding:0 16px;font-size:14px;font-weight:700;color:var(--muted)}
 .seg button+button{border-left:1px solid var(--border)}
@@ -546,10 +566,10 @@ class HaGasstationCard extends HTMLElement {
         <div class="c" style="grid-column:1/3"><div class="empty">Keine Sensoren der Integration „Tankerkönig“ gefunden.<br>Unter <b>entities</b> lassen sie sich auch einzeln eintragen.</div></div>`;
       return;
     }
-    const sum = summary(rows, Number(c.liters) || 60);
+    const sum = summary(rows, Number(c.liters) || 60, c.favorite);
     this._best = sum.best ? sum.best.id : null;
     if (!this._selKey || !rows.some((r) => r.key === this._selKey)) {
-      const pre = c.selected && rows.find((r) => Object.values(r.fuels).includes(c.selected));
+      const pre = (c.selected && rows.find((r) => Object.values(r.fuels).includes(c.selected))) || (c.favorite && rows.find((r) => isFavorite(r, c.favorite)));
       this._selKey = (pre || sum.best || rows[0]).key;
     }
     const sel = rows.find((r) => r.key === this._selKey);
@@ -584,9 +604,10 @@ class HaGasstationCard extends HTMLElement {
         const dct = (r.cur - best.cur) * 100;
         pill = `<span class="pill ${dct >= 6 ? 'bad' : dct >= 3 ? 'warn' : ''}">${esc(ctText(r.cur - best.cur))}</span>`;
       }
+      const star = isFavorite(r, this._config.favorite) ? '<span class="star">★</span>' : '';
       const nm = two
-        ? `<b>${esc(r.name)}</b> <span class="st">${esc(r.street)}</span><span class="sub">${esc(where)}</span>`
-        : `<b>${esc(r.name)}</b> <span class="st">${esc(r.street)}</span>`;
+        ? `${star}<b>${esc(r.name)}</b> <span class="st">${esc(r.street)}</span><span class="sub">${esc(where)}</span>`
+        : `${star}<b>${esc(r.name)}</b> <span class="st">${esc(r.street)}</span>`;
       return `<button class="row${r.key === this._selKey ? ' sel' : ''}${r.isOpen === false ? ' shut' : ''}${isBest ? ' best' : ''}" style="height:${rh}px" data-a="sel" data-k="${esc(r.key)}">
         <span class="nm">${nm}</span>
         <span class="km num">${esc(kmText(r.km))}</span>
@@ -636,7 +657,7 @@ class HaGasstationCard extends HTMLElement {
     const days = Math.max(1, Number(this._config.days) || 28);
     const hmProf = prof || area;
     return `<div class="top">
-        <div class="nm"><b>${esc(r.name)}</b>${addr ? `<span>${esc(addr)}</span>` : ''}<div class="facts">${facts}</div></div>
+        <div class="nm"><b>${isFavorite(r, this._config.favorite) ? '<span class="star">★</span>' : ''}${esc(r.name)}</b>${addr ? `<span>${esc(addr)}</span>` : ''}<div class="facts">${facts}</div></div>
         <button class="big" data-a="more" data-id="${esc(r.id)}"><b class="num ${r.id === this._best ? 'good' : ''}">${priceHtml(r.cur)}<small>€</small></b><span>${esc(FUELS[this._fuel])} je Liter${r.since && r.cur !== null ? ` · seit ${hhmm(r.since)}` : ''}</span></button>
       </div>
       <div class="box"><h3>${ic('chart')}Verlauf · letzte ${SPAN} Std.</h3>${this._chart(r, rows, now)}

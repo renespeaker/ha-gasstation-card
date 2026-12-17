@@ -17,7 +17,7 @@ for (const [file, opts, sel] of shots) {
   await page.setContent(`<html><body style="margin:0"><div id="w" style="width:1280px;height:1024px"></div>
     <script>${card}</script><script>${fixture}
     const el = document.createElement('ha-gasstation-card');
-    el.setConfig({ theme: 'auto', height: '1024px' ${sel ? `, selected: '${sel}'` : ''} });
+    el.setConfig({ theme: 'auto', height: '1024px', favorite: 'sensor.benzinpreis_q1_scherer_super_e10' ${sel ? `, selected: '${sel}'` : ''} });
     el._now = () => NOW;
     document.getElementById('w').appendChild(el);
     el.hass = makeHass(${JSON.stringify(opts)});

@@ -18,9 +18,10 @@ import {
   weekday,
   sortRows,
   summary,
+  isFavorite,
 } from './logic.js';
 
-const VERSION = '0.1.0';
+const VERSION = '0.1.1';
 const DESIGN_W = 1280;
 const DESIGN_H = 1024;
 const HOUR = 3600000;
@@ -67,7 +68,9 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .head .t{flex:1;min-width:0}
 .head .t b{font-size:26px;font-weight:700;display:block}
 .head .t span{font-size:15px;font-weight:600;display:block;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.head .t span.good{color:var(--good)}
+.head .t span.good{color:var(--good)}.head .t span.warn{color:var(--warn)}
+.star{color:var(--accent);margin-right:4px}
+.top .nm b .star{display:inline;font-size:inherit;color:var(--accent);margin:0 8px 0 0}
 .seg{display:flex;border:1px solid var(--border);border-radius:10px;overflow:hidden;flex:none}
 .seg button{height:44px;padding:0 16px;font-size:14px;font-weight:700;color:var(--muted)}
 .seg button+button{border-left:1px solid var(--border)}
@@ -297,10 +300,10 @@ class HaGasstationCard extends HTMLElement {
         <div class="c" style="grid-column:1/3"><div class="empty">Keine Sensoren der Integration „Tankerkönig“ gefunden.<br>Unter <b>entities</b> lassen sie sich auch einzeln eintragen.</div></div>`;
       return;
     }
-    const sum = summary(rows, Number(c.liters) || 60);
+    const sum = summary(rows, Number(c.liters) || 60, c.favorite);
     this._best = sum.best ? sum.best.id : null;
     if (!this._selKey || !rows.some((r) => r.key === this._selKey)) {
-      const pre = c.selected && rows.find((r) => Object.values(r.fuels).includes(c.selected));
+      const pre = (c.selected && rows.find((r) => Object.values(r.fuels).includes(c.selected))) || (c.favorite && rows.find((r) => isFavorite(r, c.favorite)));
       this._selKey = (pre || sum.best || rows[0]).key;
     }
     const sel = rows.find((r) => r.key === this._selKey);
@@ -335,9 +338,10 @@ class HaGasstationCard extends HTMLElement {
         const dct = (r.cur - best.cur) * 100;
         pill = `<span class="pill ${dct >= 6 ? 'bad' : dct >= 3 ? 'warn' : ''}">${esc(ctText(r.cur - best.cur))}</span>`;
       }
+      const star = isFavorite(r, this._config.favorite) ? '<span class="star">★</span>' : '';
       const nm = two
-        ? `<b>${esc(r.name)}</b> <span class="st">${esc(r.street)}</span><span class="sub">${esc(where)}</span>`
-        : `<b>${esc(r.name)}</b> <span class="st">${esc(r.street)}</span>`;
+        ? `${star}<b>${esc(r.name)}</b> <span class="st">${esc(r.street)}</span><span class="sub">${esc(where)}</span>`
+        : `${star}<b>${esc(r.name)}</b> <span class="st">${esc(r.street)}</span>`;
       return `<button class="row${r.key === this._selKey ? ' sel' : ''}${r.isOpen === false ? ' shut' : ''}${isBest ? ' best' : ''}" style="height:${rh}px" data-a="sel" data-k="${esc(r.key)}">
         <span class="nm">${nm}</span>
         <span class="km num">${esc(kmText(r.km))}</span>
@@ -387,7 +391,7 @@ class HaGasstationCard extends HTMLElement {
     const days = Math.max(1, Number(this._config.days) || 28);
     const hmProf = prof || area;
     return `<div class="top">
-        <div class="nm"><b>${esc(r.name)}</b>${addr ? `<span>${esc(addr)}</span>` : ''}<div class="facts">${facts}</div></div>
+        <div class="nm"><b>${isFavorite(r, this._config.favorite) ? '<span class="star">★</span>' : ''}${esc(r.name)}</b>${addr ? `<span>${esc(addr)}</span>` : ''}<div class="facts">${facts}</div></div>
         <button class="big" data-a="more" data-id="${esc(r.id)}"><b class="num ${r.id === this._best ? 'good' : ''}">${priceHtml(r.cur)}<small>€</small></b><span>${esc(FUELS[this._fuel])} je Liter${r.since && r.cur !== null ? ` · seit ${hhmm(r.since)}` : ''}</span></button>
       </div>
       <div class="box"><h3>${ic('chart')}Verlauf · letzte ${SPAN} Std.</h3>${this._chart(r, rows, now)}

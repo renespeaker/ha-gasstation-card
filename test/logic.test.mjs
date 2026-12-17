@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fuelOf, brandName, niceStreet, findStations, fuelsAvailable, splitPrice, euro, ctText, kmText, buildProfile, typicalAt, mergeProfiles, heat, historyPoints, sortRows, summary } from '../src/logic.js';
+import { fuelOf, brandName, niceStreet, findStations, fuelsAvailable, splitPrice, euro, ctText, kmText, buildProfile, typicalAt, mergeProfiles, heat, historyPoints, sortRows, summary, isFavorite } from '../src/logic.js';
 import { makeHass, NOW } from './fixture.mjs';
 
 test('Sorte erkennen', () => {
@@ -84,4 +84,21 @@ test('Verlauf lesen', () => {
   assert.equal(p.length, 2);
   assert.equal(p[0].v, 1.699);
   assert.ok(NOW instanceof Date);
+});
+
+test('Lieblingstankstelle', () => {
+  const st = findStations(makeHass());
+  const q1 = st.find((x) => x.brand === 'Q1');
+  assert.ok(isFavorite(q1, 'sensor.benzinpreis_q1_scherer_super_e10'));
+  assert.ok(isFavorite(q1, 'sensor.benzinpreis_q1_scherer_diesel'));
+  assert.ok(isFavorite(q1, 'Q1 Fränkische'));
+  assert.ok(!isFavorite(q1, 'Aral'));
+  const rows = [
+    { name: 'JET', street: 'Bornheimer Str. 145', cur: 1.689, isOpen: true, km: 4.6, fuels: {} },
+    { name: 'Q1', street: 'Fränkische Str. 15', cur: 1.719, isOpen: true, km: 1.2, fuels: { e10: 'sensor.q1_e10' } },
+  ];
+  assert.equal(summary(rows, 60, 'sensor.q1_e10').text, 'Q1 Fränkische Str. 15 1,719 € · +3 ct ggü. JET Bornheimer Str. 145 (1,80 € bei 60 L)');
+  assert.equal(summary(rows, 60, 'sensor.q1_e10').tone, 'warn');
+  rows[1].cur = 1.689;
+  assert.equal(summary(rows, 60, 'sensor.q1_e10').text, 'Q1 Fränkische Str. 15 1,689 € · gerade am günstigsten');
 });

@@ -254,13 +254,31 @@ export function sortRows(rows, by = 'price') {
   return rows.slice().sort((a, b) => rank(a) - rank(b) || (by === 'distance' ? (a.km ?? 99) - (b.km ?? 99) : (a.cur ?? 9) - (b.cur ?? 9)) || (a.km ?? 99) - (b.km ?? 99) || a.name.localeCompare(b.name, 'de'));
 }
 
-/** Zusammenfassung für den Kopf: günstigste geöffnete Tankstelle und Spanne. */
-export function summary(rows, liters = 60) {
+/** Ist das die Lieblingstankstelle? `fav` ist ein Preissensor der Tankstelle oder ein Text wie „Q1 Fränkische“. */
+export function isFavorite(st, fav) {
+  if (!fav || !st) return false;
+  const f = String(fav).trim();
+  if (/^sensor\./.test(f)) return Object.values(st.fuels || {}).includes(f);
+  const hay = `${st.name} ${st.brand} ${st.street}`.toLowerCase();
+  return f.toLowerCase().split(/\s+/).every((w) => hay.includes(w));
+}
+
+/** Zusammenfassung für den Kopf: Lieblingstankstelle gegen die günstigste, sonst günstigste und Spanne. */
+export function summary(rows, liters = 60, fav = null) {
   const open = rows.filter((r) => r.cur !== null && r.isOpen !== false);
   if (!open.length) return { text: rows.some((r) => r.cur !== null) ? 'Gerade hat keine Tankstelle geöffnet' : 'Noch keine Preise', tone: 'none', best: null };
   const best = open.reduce((a, b) => (b.cur < a.cur || (b.cur === a.cur && (b.km ?? 99) < (a.km ?? 99)) ? b : a));
   const worst = open.reduce((a, b) => (b.cur > a.cur ? b : a));
   const p = splitPrice(best.cur);
+  const f = fav ? rows.find((r) => isFavorite(r, fav) && r.cur !== null) : null;
+  if (f) {
+    const fp = splitPrice(f.cur);
+    const head = `${f.name}${f.street ? ` ${f.street}` : ''} ${fp.main}${fp.sup} €`;
+    if (f.isOpen === false) return { text: `${head}, gerade geschlossen · am günstigsten: ${best.name} ${p.main}${p.sup} €`, tone: 'warn', best };
+    const d = f.cur - best.cur;
+    if (d < 0.005) return { text: `${head} · gerade am günstigsten`, tone: 'good', best };
+    return { text: `${head} · ${ctText(d)} ggü. ${best.name}${best.street ? ` ${best.street}` : ''} (${euro(d * liters)} bei ${liters} L)`, tone: d >= 0.03 ? 'warn' : 'good', best };
+  }
   const spread = worst.cur - best.cur;
   const save = spread > 0.004 ? ` · ${euro(spread * liters)} weniger als bei ${worst.name}` : '';
   return { text: `Am günstigsten: ${best.name}${best.street ? ` ${best.street}` : ''} · ${p.main}${p.sup} €${save}`, tone: 'good', best };
