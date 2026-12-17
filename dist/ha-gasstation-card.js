@@ -87,9 +87,10 @@ function findStations(hass, config = {}) {
   if (manual) {
     entries = config.entities.map(toEntry).filter((e) => e && e.entity);
   } else {
-    // 1. Integration Tankerkönig laut Register, 2. alles, was nach Spritpreis aussieht (Attribute, Einheit €, Name)
+    // 1. Integration Tankerkönig laut Register, 2. sonst alles, was nach Spritpreis aussieht (Attribute, Einheit €, Name)
     const ids = new Set(reg.filter((e) => e.platform === 'tankerkoenig' && String(e.entity_id).startsWith('sensor.')).map((e) => e.entity_id));
-    for (const id of Object.keys(states)) if (looksLikeFuelPrice(id, states[id])) ids.add(id);
+    // Eigene Sensoren nur, solange es keine von Tankerkönig gibt – sonst stünde dieselbe Tankstelle doppelt da.
+    if (!ids.size) for (const id of Object.keys(states)) if (looksLikeFuelPrice(id, states[id])) ids.add(id);
     const ex = new Set((config.exclude || []).map(String));
     entries = [...ids].filter((id) => !ex.has(id)).map((entity) => ({ entity }));
   }
@@ -305,7 +306,7 @@ function summary(rows, liters = 60, fav = null) {
 }
 
 
-const VERSION = '0.1.2';
+const VERSION = '0.1.3';
 const DESIGN_W = 1280;
 const DESIGN_H = 1024;
 const HOUR = 3600000;

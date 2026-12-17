@@ -127,3 +127,9 @@ test('Gleichstand: Favorit gilt als günstigste', () => {
   assert.equal(summary(rows, 60, 'sensor.q').best.name, 'Q1');
   assert.equal(summary(rows, 60).best.name, 'Classic');
 });
+
+test('Mit Tankerkönig keine doppelten eigenen Sensoren', () => {
+  const h = makeHass();
+  h.states['sensor.benzinpreis_q1_selbstgebaut_super_e10'] = { state: '1.7', attributes: { friendly_name: 'Benzinpreis Q1 Selbstgebaut Super E10', unit_of_measurement: '€' } };
+  assert.equal(findStations(h).length, 21);
+});

@@ -51,10 +51,10 @@ path: tanken
 cards:
   - type: custom:ha-gasstation-card
     theme: auto
-    favorite: sensor.benzinpreis_q1_scherer_super_e10
+    favorite: Q1 Fränkische
 ```
 
-Das reicht: Die Karte findet alle Tankerkönig-Sensoren selbst, dazu jeden Sensor, der nach Spritpreis aussieht (Name mit Benzinpreis/Sprit/Tankstelle, endet auf `_super_e10`, `_super`, `_e5` oder `_diesel`, Einheit €). Sie fasst E10, E5 und Diesel je Tankstelle zusammen und nimmt Marke und Straße als Namen. Weitere Optionen ([Beispiel](examples/wandpanel.yaml)):
+Das reicht: Die Karte findet alle Tankerkönig-Sensoren selbst, gibt es keine, nimmt sie jeden Sensor, der nach Spritpreis aussieht (Name mit Benzinpreis/Sprit/Tankstelle, endet auf `_super_e10`, `_super`, `_e5` oder `_diesel`, Einheit €). Sie fasst E10, E5 und Diesel je Tankstelle zusammen und nimmt Marke und Straße als Namen. Weitere Optionen ([Beispiel](examples/wandpanel.yaml)):
 
 | Option | Bedeutung |
 |---|---|

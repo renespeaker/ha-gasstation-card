@@ -21,7 +21,7 @@ import {
   isFavorite,
 } from './logic.js';
 
-const VERSION = '0.1.2';
+const VERSION = '0.1.3';
 const DESIGN_W = 1280;
 const DESIGN_H = 1024;
 const HOUR = 3600000;
