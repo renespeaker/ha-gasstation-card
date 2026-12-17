@@ -102,3 +102,28 @@ test('Lieblingstankstelle', () => {
   rows[1].cur = 1.689;
   assert.equal(summary(rows, 60, 'sensor.q1_e10').text, 'Q1 Fränkische Str. 15 1,689 € · gerade am günstigsten');
 });
+
+test('Sensoren ohne Tankerkönig-Plattform (nur Name und €)', () => {
+  const states = {
+    'sensor.benzinpreis_esso_tankstelle_st_augustiner_str_super_e10': { state: '1.729', attributes: { friendly_name: 'Benzinpreis ESSO Tankstelle St. Augustiner Str. Super E10', unit_of_measurement: '€' } },
+    'sensor.benzinpreis_q1_scherer_super_e10': { state: '1.719', attributes: { friendly_name: 'Benzinpreis Q1 Scherer Super E10', unit_of_measurement: '€' } },
+    'sensor.benzinpreis_rewe_tankstelle_super_e10': { state: '1.709', attributes: { unit_of_measurement: 'EUR' } },
+    'sensor.bmw_528i_tankinhalt': { state: '40', attributes: { unit_of_measurement: 'L' } },
+    'sensor.strompreis': { state: '0.31', attributes: { unit_of_measurement: '€/kWh' } },
+  };
+  const entities = { 'sensor.benzinpreis_q1_scherer_super_e10': { entity_id: 'sensor.benzinpreis_q1_scherer_super_e10', platform: 'template' } };
+  const st = findStations({ states, entities });
+  assert.deepEqual(st.map((s) => [s.brand, s.street]), [['Esso', 'St. Augustiner Str.'], ['Q1', 'Scherer'], ['REWE', '']]);
+  assert.equal(st[1].fuels.e10, 'sensor.benzinpreis_q1_scherer_super_e10');
+  assert.equal(st[0].km, null);
+  assert.ok(isFavorite(st[1], 'sensor.benzinpreis_q1_scherer_super_e10'));
+});
+
+test('Gleichstand: Favorit gilt als günstigste', () => {
+  const rows = [
+    { name: 'Classic', street: '', cur: 1.699, isOpen: true, km: null, fuels: { e10: 'sensor.c' } },
+    { name: 'Q1', street: '', cur: 1.699, isOpen: true, km: null, fuels: { e10: 'sensor.q' } },
+  ];
+  assert.equal(summary(rows, 60, 'sensor.q').best.name, 'Q1');
+  assert.equal(summary(rows, 60).best.name, 'Classic');
+});
