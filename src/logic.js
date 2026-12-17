@@ -302,3 +302,20 @@ export function summary(rows, liters = 60, fav = null) {
   const save = spread > 0.004 ? ` · ${euro(spread * liters)} weniger als bei ${worst.name}` : '';
   return { text: `Am günstigsten: ${best.name}${best.street ? ` ${best.street}` : ''} · ${p.main}${p.sup} €${save}`, tone: 'good', best };
 }
+
+const hm = (t) => {
+  const m = String(t || '').match(/^(\d{1,2}):(\d{2})/);
+  if (!m) return String(t || '');
+  if (m[1] === '23' && m[2] === '59') return '24:00';
+  return `${Number(m[1])}:${m[2]}`;
+};
+
+/** Antwort von tankerkoenig.get_opening_times → ['Mo-Fr 6:00–22:00', …] bzw. ['rund um die Uhr']. */
+export function openingLines(resp) {
+  const list = (resp && resp.opening_times) || [];
+  const out = list.map((o) => {
+    const t = `${hm(o.start_time)}–${hm(o.end_time)}`;
+    return t === '0:00–24:00' ? `${o.days === 'Mo-So' ? '' : `${o.days} `}rund um die Uhr`.trim() : `${o.days} ${t}`.trim();
+  });
+  return out;
+}

@@ -84,6 +84,6 @@ export function makeHass({ dark = false, empty = false } = {}) {
     entities,
     config: { latitude: HOME.lat, longitude: HOME.lon },
     themes: { darkMode: dark },
-    callWS: async (msg) => (msg.type === 'history/history_during_period' ? hist : msg.type === 'recorder/statistics_during_period' ? stats : null),
+    callWS: async (msg) => (msg.type === 'history/history_during_period' ? hist : msg.type === 'recorder/statistics_during_period' ? stats : msg.type === 'call_service' ? { response: { [msg.target.entity_id]: { opening_times: [{ days: 'Mo-Sa', start_time: '06:00:00', end_time: '22:00:00' }, { days: 'So, Feiertag', start_time: '08:00:00', end_time: '20:00:00' }], overrides: [] } } } : null),
   };
 }
