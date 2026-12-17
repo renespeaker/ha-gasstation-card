@@ -21,7 +21,7 @@ import {
   isFavorite,
 } from './logic.js';
 
-const VERSION = '0.1.3';
+const VERSION = '0.1.4';
 const DESIGN_W = 1280;
 const DESIGN_H = 1024;
 const HOUR = 3600000;
@@ -89,7 +89,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .row .nm{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
 .row .nm b{font-weight:700}
 .row .nm .st{color:var(--muted);font-weight:500}
-.row .nm .sub{display:block;font-size:11.5px;color:var(--muted)}
+.row .nm .sub{display:block;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row .km{font-size:12.5px;color:var(--muted);text-align:right;white-space:nowrap}
 .row .v{font-size:19px;font-weight:700;text-align:right;white-space:nowrap}
 .row .d{justify-self:end}
@@ -328,7 +328,7 @@ class HaGasstationCard extends HTMLElement {
     const two = rh >= 44;
     const best = rows.find((r) => r.id === this._best);
     const row = (r) => {
-      const where = [r.city, r.isOpen === false ? 'geschlossen' : ''].filter(Boolean).join(' · ');
+      const where = [r.street, r.isOpen === false ? 'geschlossen' : ''].filter(Boolean).join(' · ');
       const isBest = r.id === this._best || (best && r.cur !== null && r.isOpen !== false && Math.abs(r.cur - best.cur) < 0.0005);
       let pill = '';
       if (r.cur === null) pill = '<span class="tag">kein Preis</span>';
@@ -340,7 +340,7 @@ class HaGasstationCard extends HTMLElement {
       }
       const star = isFavorite(r, this._config.favorite) ? '<span class="star">★</span>' : '';
       const nm = two
-        ? `${star}<b>${esc(r.name)}</b> <span class="st">${esc(r.street)}</span><span class="sub">${esc(where)}</span>`
+        ? `${star}<b>${esc(r.name)}</b><span class="sub">${esc(where)}</span>`
         : `${star}<b>${esc(r.name)}</b> <span class="st">${esc(r.street)}</span>`;
       return `<button class="row${r.key === this._selKey ? ' sel' : ''}${r.isOpen === false ? ' shut' : ''}${isBest ? ' best' : ''}" style="height:${rh}px" data-a="sel" data-k="${esc(r.key)}">
         <span class="nm">${nm}</span>
@@ -381,7 +381,8 @@ class HaGasstationCard extends HTMLElement {
     const d = this._data[this._fuel] || {};
     const prof = r.prof && r.prof.samples ? r.prof : null;
     const area = d.all || null;
-    const nx = prof ? nextHours(prof, now, 12) : null;
+    const nx0 = prof ? nextHours(prof, now, 12) : null;
+    const nx = nx0 && nx0.best ? nx0 : null;
     let hint = '';
     if (nx && nx.best && nx.worst && nx.worst.v - nx.best.v >= 0.01) {
       hint = `Üblich am günstigsten um ${String(nx.best.hour).padStart(2, '0')} Uhr (${splitPrice(nx.best.v).main}${splitPrice(nx.best.v).sup} €), am teuersten um ${String(nx.worst.hour).padStart(2, '0')} Uhr. Für ${liters} L macht das ${euro((nx.worst.v - nx.best.v) * liters)}.`;
