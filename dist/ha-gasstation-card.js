@@ -35,6 +35,26 @@ function niceStreet(s) {
   return t.toLowerCase().replace(/(^|[\s\-(/])([a-zäöüß])/g, (m, a, c) => a + c.toUpperCase());
 }
 
+/** Sieht ein Sensor nach Spritpreis aus? Für Sensoren, die nicht von der Integration Tankerkönig kommen. */
+function looksLikeFuelPrice(id, state) {
+  if (!String(id).startsWith('sensor.') || !state) return false;
+  const a = state.attributes || {};
+  if (/tankerkoenig|tankerkönig/i.test(a.attribution || '') || (a.fuel_type && a.station_name !== undefined)) return true;
+  if (!fuelOf(id, a)) return false;
+  const unit = String(a.unit_of_measurement || '');
+  const named = /benzin|sprit|tankstelle|fuel|kraftstoff/i.test(`${id} ${a.friendly_name || ''}`);
+  return named && (!unit || /€|eur/i.test(unit));
+}
+
+/** „Benzinpreis ESSO Tankstelle St. Augustiner Str. Super E10“ → { brand: 'Esso', street: 'St. Augustiner Str.' } */
+function parseName(name) {
+  const t = String(name || '').replace(/_/g, ' ').replace(/^(benzinpreis|spritpreis|tankstelle)\s+/i, '').replace(/\s+(super\s*e10|super\s*e5|super\s*plus|super|e10|e5|diesel)$/i, '').trim();
+  const w = t.split(/\s+/);
+  const brand = brandName(w.shift() || '');
+  const street = niceStreet(w.join(' ').replace(/^tankstelle\b\s*/i, ''));
+  return { brand, street };
+}
+
 const toEntry = (x) => (typeof x === 'string' ? { entity: x } : x && typeof x === 'object' ? { ...x, entity: x.entity || x.entity_id } : null);
 
 /** Entfernung in km (Luftlinie). */
@@ -67,15 +87,11 @@ function findStations(hass, config = {}) {
   if (manual) {
     entries = config.entities.map(toEntry).filter((e) => e && e.entity);
   } else {
-    let ids = reg.filter((e) => e.platform === 'tankerkoenig' && String(e.entity_id).startsWith('sensor.')).map((e) => e.entity_id);
-    if (!ids.length) {
-      ids = Object.keys(states).filter((id) => {
-        const a = (states[id] && states[id].attributes) || {};
-        return id.startsWith('sensor.') && (/tankerkoenig/i.test(a.attribution || '') || (a.fuel_type && a.station_name !== undefined));
-      });
-    }
+    // 1. Integration Tankerkönig laut Register, 2. alles, was nach Spritpreis aussieht (Attribute, Einheit €, Name)
+    const ids = new Set(reg.filter((e) => e.platform === 'tankerkoenig' && String(e.entity_id).startsWith('sensor.')).map((e) => e.entity_id));
+    for (const id of Object.keys(states)) if (looksLikeFuelPrice(id, states[id])) ids.add(id);
     const ex = new Set((config.exclude || []).map(String));
-    entries = ids.filter((id) => !ex.has(id)).map((entity) => ({ entity }));
+    entries = [...ids].filter((id) => !ex.has(id)).map((entity) => ({ entity }));
   }
   const names = config.names || {};
   const home = homeOf(hass);
@@ -92,11 +108,12 @@ function findStations(hass, config = {}) {
     if (!st) {
       const lat = Number(a.latitude);
       const lon = Number(a.longitude);
-      const street = [niceStreet(a.street), a.house_number].filter(Boolean).join(' ');
       let brand = brandName(a.brand);
+      let street = [niceStreet(a.street), a.house_number].filter(Boolean).join(' ');
       if (!brand) {
-        const fn = String(a.friendly_name || stripFuel(e.entity).replace(/_/g, ' ')).replace(/^benzinpreis\s+/i, '').replace(/\s+(super e10|super e5|super|diesel)$/i, '');
-        brand = fn;
+        const p = parseName(a.friendly_name || stripFuel(e.entity));
+        brand = p.brand;
+        if (!street) street = p.street;
       }
       st = { key, brand, street, city: niceStreet(a.city || ''), postcode: a.postcode || '', lat: Number.isFinite(lat) ? lat : null, lon: Number.isFinite(lon) ? lon : null, fuels: {}, open: null, device: r && r.device_id };
       byKey.set(key, st);
@@ -269,7 +286,8 @@ function isFavorite(st, fav) {
 function summary(rows, liters = 60, fav = null) {
   const open = rows.filter((r) => r.cur !== null && r.isOpen !== false);
   if (!open.length) return { text: rows.some((r) => r.cur !== null) ? 'Gerade hat keine Tankstelle geöffnet' : 'Noch keine Preise', tone: 'none', best: null };
-  const best = open.reduce((a, b) => (b.cur < a.cur || (b.cur === a.cur && (b.km ?? 99) < (a.km ?? 99)) ? b : a));
+  const tie = (r) => (isFavorite(r, fav) ? -1 : 0) + (r.km ?? 99) / 1000;
+  const best = open.reduce((a, b) => (b.cur < a.cur - 0.0004 || (Math.abs(b.cur - a.cur) <= 0.0004 && tie(b) < tie(a)) ? b : a));
   const worst = open.reduce((a, b) => (b.cur > a.cur ? b : a));
   const p = splitPrice(best.cur);
   const f = fav ? rows.find((r) => isFavorite(r, fav) && r.cur !== null) : null;
@@ -287,7 +305,7 @@ function summary(rows, liters = 60, fav = null) {
 }
 
 
-const VERSION = '0.1.1';
+const VERSION = '0.1.2';
 const DESIGN_W = 1280;
 const DESIGN_H = 1024;
 const HOUR = 3600000;
@@ -563,7 +581,7 @@ class HaGasstationCard extends HTMLElement {
     const rows = this._rows();
     if (!rows.length) {
       this._stage.innerHTML = `<div class="c head">${this._headHtml(now, { text: 'Keine Tankstellen gefunden', tone: 'none' })}</div>
-        <div class="c" style="grid-column:1/3"><div class="empty">Keine Sensoren der Integration „Tankerkönig“ gefunden.<br>Unter <b>entities</b> lassen sie sich auch einzeln eintragen.</div></div>`;
+        <div class="c" style="grid-column:1/3"><div class="empty"><div>Keine Spritpreis-Sensoren gefunden.<br>Unter <b>entities</b> lassen sie sich einzeln eintragen, z. B. <b>- sensor.benzinpreis_q1_scherer_super_e10</b>.</div></div></div>`;
       return;
     }
     const sum = summary(rows, Number(c.liters) || 60, c.favorite);
@@ -595,7 +613,7 @@ class HaGasstationCard extends HTMLElement {
     const best = rows.find((r) => r.id === this._best);
     const row = (r) => {
       const where = [r.city, r.isOpen === false ? 'geschlossen' : ''].filter(Boolean).join(' · ');
-      const isBest = r.id === this._best;
+      const isBest = r.id === this._best || (best && r.cur !== null && r.isOpen !== false && Math.abs(r.cur - best.cur) < 0.0005);
       let pill = '';
       if (r.cur === null) pill = '<span class="tag">kein Preis</span>';
       else if (r.isOpen === false) pill = '<span class="tag">zu</span>';
@@ -642,7 +660,7 @@ class HaGasstationCard extends HTMLElement {
       r.km !== null ? `<span class="pill">${esc(kmText(r.km))} Luftlinie</span>` : '',
       r.isOpen === true ? '<span class="pill good">geöffnet</span>' : r.isOpen === false ? '<span class="pill bad">geschlossen</span>' : '',
       r.cur !== null ? `<span class="pill">${liters} L = ${esc(euro(r.cur * liters))}</span>` : '',
-      best && r.cur !== null && r.id !== best.id ? `<span class="pill ${r.cur - best.cur >= 0.03 ? 'warn' : ''}">${esc(euro((r.cur - best.cur) * liters))} mehr als ${esc(best.name)}</span>` : '',
+      best && r.cur !== null && r.cur - best.cur >= 0.0005 ? `<span class="pill ${r.cur - best.cur >= 0.03 ? 'warn' : ''}">${esc(euro((r.cur - best.cur) * liters))} mehr als ${esc(best.name)}</span>` : '',
     ].join('');
     const d = this._data[this._fuel] || {};
     const prof = r.prof && r.prof.samples ? r.prof : null;
@@ -663,7 +681,7 @@ class HaGasstationCard extends HTMLElement {
       <div class="box"><h3>${ic('chart')}Verlauf · letzte ${SPAN} Std.</h3>${this._chart(r, rows, now)}
         <div class="legend"><span><i></i>${esc(r.name)}</span><span><i class="o"></i>andere Tankstellen</span><span><i class="l"></i>jeweils günstigste</span></div></div>
       <div class="box"><h3>${ic('clock')}Wann tanken<span class="r mu">${prof ? 'Cent über der günstigsten Stunde' : 'alle Tankstellen, Cent über der günstigsten Stunde'} · ${days} Tage</span></h3>
-        ${hmProf ? this._heatmap(hmProf, now) : '<div class="empty">Noch keine Statistik. Home Assistant bildet sie stündlich, nach einem Tag steht hier das erste Bild, nach einer Woche jeder Wochentag.</div>'}</div>
+        ${hmProf ? this._heatmap(hmProf, now) : '<div class="empty"><div>Noch keine Statistik. Home Assistant bildet sie stündlich, nach einem Tag steht hier das erste Bild, nach einer Woche jeder Wochentag.</div></div>'}</div>
       <div class="box"><h3>${ic('flag')}Die nächsten Stunden<span class="r mu">üblicher Preis hier</span></h3>
         ${nx ? `${this._next(nx)}<div class="hint">${esc(hint)}</div>` : '<div class="hint">Sobald Statistik da ist, steht hier, wann sich das Tanken lohnt.</div>'}</div>`;
   }

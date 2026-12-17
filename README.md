@@ -30,7 +30,7 @@ Die Karte zeigt jede Tankstelle, die in der Integration Tankerkönig eingerichte
 2. Gleichen API-Schlüssel, Standort Home, **Radius 5 km** (oder mehr).
 3. In der Liste die neuen Tankstellen ankreuzen. Die schon vorhandenen weglassen, dann behalten sie ihren Verlauf.
 
-Die Karte bündelt alle Einträge, die Sensoren müssen nicht umbenannt werden. Für die Entfernung braucht sie die Option „Tankstellen auf der Karte anzeigen“ (Standard: an).
+Die Karte bündelt alle Einträge, die Sensoren müssen nicht umbenannt werden. Für Entfernung und Adresse braucht sie die Attribute von Tankerkönig (Option „Tankstellen auf der Karte anzeigen“, Standard: an). Andere Spritpreis-Sensoren zeigt sie mit dem Namen aus Home Assistant und ohne Entfernung.
 
 ## Einbau über HACS
 
@@ -54,7 +54,7 @@ cards:
     favorite: sensor.benzinpreis_q1_scherer_super_e10
 ```
 
-Das reicht: Die Karte findet alle Tankerkönig-Sensoren selbst, fasst E10, E5 und Diesel je Tankstelle zusammen und nimmt Marke und Straße als Namen. Weitere Optionen ([Beispiel](examples/wandpanel.yaml)):
+Das reicht: Die Karte findet alle Tankerkönig-Sensoren selbst, dazu jeden Sensor, der nach Spritpreis aussieht (Name mit Benzinpreis/Sprit/Tankstelle, endet auf `_super_e10`, `_super`, `_e5` oder `_diesel`, Einheit €). Sie fasst E10, E5 und Diesel je Tankstelle zusammen und nimmt Marke und Straße als Namen. Weitere Optionen ([Beispiel](examples/wandpanel.yaml)):
 
 | Option | Bedeutung |
 |---|---|

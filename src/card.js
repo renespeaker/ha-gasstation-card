@@ -21,7 +21,7 @@ import {
   isFavorite,
 } from './logic.js';
 
-const VERSION = '0.1.1';
+const VERSION = '0.1.2';
 const DESIGN_W = 1280;
 const DESIGN_H = 1024;
 const HOUR = 3600000;
@@ -297,7 +297,7 @@ class HaGasstationCard extends HTMLElement {
     const rows = this._rows();
     if (!rows.length) {
       this._stage.innerHTML = `<div class="c head">${this._headHtml(now, { text: 'Keine Tankstellen gefunden', tone: 'none' })}</div>
-        <div class="c" style="grid-column:1/3"><div class="empty">Keine Sensoren der Integration „Tankerkönig“ gefunden.<br>Unter <b>entities</b> lassen sie sich auch einzeln eintragen.</div></div>`;
+        <div class="c" style="grid-column:1/3"><div class="empty"><div>Keine Spritpreis-Sensoren gefunden.<br>Unter <b>entities</b> lassen sie sich einzeln eintragen, z. B. <b>- sensor.benzinpreis_q1_scherer_super_e10</b>.</div></div></div>`;
       return;
     }
     const sum = summary(rows, Number(c.liters) || 60, c.favorite);
@@ -329,7 +329,7 @@ class HaGasstationCard extends HTMLElement {
     const best = rows.find((r) => r.id === this._best);
     const row = (r) => {
       const where = [r.city, r.isOpen === false ? 'geschlossen' : ''].filter(Boolean).join(' · ');
-      const isBest = r.id === this._best;
+      const isBest = r.id === this._best || (best && r.cur !== null && r.isOpen !== false && Math.abs(r.cur - best.cur) < 0.0005);
       let pill = '';
       if (r.cur === null) pill = '<span class="tag">kein Preis</span>';
       else if (r.isOpen === false) pill = '<span class="tag">zu</span>';
@@ -376,7 +376,7 @@ class HaGasstationCard extends HTMLElement {
       r.km !== null ? `<span class="pill">${esc(kmText(r.km))} Luftlinie</span>` : '',
       r.isOpen === true ? '<span class="pill good">geöffnet</span>' : r.isOpen === false ? '<span class="pill bad">geschlossen</span>' : '',
       r.cur !== null ? `<span class="pill">${liters} L = ${esc(euro(r.cur * liters))}</span>` : '',
-      best && r.cur !== null && r.id !== best.id ? `<span class="pill ${r.cur - best.cur >= 0.03 ? 'warn' : ''}">${esc(euro((r.cur - best.cur) * liters))} mehr als ${esc(best.name)}</span>` : '',
+      best && r.cur !== null && r.cur - best.cur >= 0.0005 ? `<span class="pill ${r.cur - best.cur >= 0.03 ? 'warn' : ''}">${esc(euro((r.cur - best.cur) * liters))} mehr als ${esc(best.name)}</span>` : '',
     ].join('');
     const d = this._data[this._fuel] || {};
     const prof = r.prof && r.prof.samples ? r.prof : null;
@@ -397,7 +397,7 @@ class HaGasstationCard extends HTMLElement {
       <div class="box"><h3>${ic('chart')}Verlauf · letzte ${SPAN} Std.</h3>${this._chart(r, rows, now)}
         <div class="legend"><span><i></i>${esc(r.name)}</span><span><i class="o"></i>andere Tankstellen</span><span><i class="l"></i>jeweils günstigste</span></div></div>
       <div class="box"><h3>${ic('clock')}Wann tanken<span class="r mu">${prof ? 'Cent über der günstigsten Stunde' : 'alle Tankstellen, Cent über der günstigsten Stunde'} · ${days} Tage</span></h3>
-        ${hmProf ? this._heatmap(hmProf, now) : '<div class="empty">Noch keine Statistik. Home Assistant bildet sie stündlich, nach einem Tag steht hier das erste Bild, nach einer Woche jeder Wochentag.</div>'}</div>
+        ${hmProf ? this._heatmap(hmProf, now) : '<div class="empty"><div>Noch keine Statistik. Home Assistant bildet sie stündlich, nach einem Tag steht hier das erste Bild, nach einer Woche jeder Wochentag.</div></div>'}</div>
       <div class="box"><h3>${ic('flag')}Die nächsten Stunden<span class="r mu">üblicher Preis hier</span></h3>
         ${nx ? `${this._next(nx)}<div class="hint">${esc(hint)}</div>` : '<div class="hint">Sobald Statistik da ist, steht hier, wann sich das Tanken lohnt.</div>'}</div>`;
   }

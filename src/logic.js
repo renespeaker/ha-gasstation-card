@@ -33,6 +33,26 @@ export function niceStreet(s) {
   return t.toLowerCase().replace(/(^|[\s\-(/])([a-zäöüß])/g, (m, a, c) => a + c.toUpperCase());
 }
 
+/** Sieht ein Sensor nach Spritpreis aus? Für Sensoren, die nicht von der Integration Tankerkönig kommen. */
+export function looksLikeFuelPrice(id, state) {
+  if (!String(id).startsWith('sensor.') || !state) return false;
+  const a = state.attributes || {};
+  if (/tankerkoenig|tankerkönig/i.test(a.attribution || '') || (a.fuel_type && a.station_name !== undefined)) return true;
+  if (!fuelOf(id, a)) return false;
+  const unit = String(a.unit_of_measurement || '');
+  const named = /benzin|sprit|tankstelle|fuel|kraftstoff/i.test(`${id} ${a.friendly_name || ''}`);
+  return named && (!unit || /€|eur/i.test(unit));
+}
+
+/** „Benzinpreis ESSO Tankstelle St. Augustiner Str. Super E10“ → { brand: 'Esso', street: 'St. Augustiner Str.' } */
+export function parseName(name) {
+  const t = String(name || '').replace(/_/g, ' ').replace(/^(benzinpreis|spritpreis|tankstelle)\s+/i, '').replace(/\s+(super\s*e10|super\s*e5|super\s*plus|super|e10|e5|diesel)$/i, '').trim();
+  const w = t.split(/\s+/);
+  const brand = brandName(w.shift() || '');
+  const street = niceStreet(w.join(' ').replace(/^tankstelle\b\s*/i, ''));
+  return { brand, street };
+}
+
 const toEntry = (x) => (typeof x === 'string' ? { entity: x } : x && typeof x === 'object' ? { ...x, entity: x.entity || x.entity_id } : null);
 
 /** Entfernung in km (Luftlinie). */
@@ -65,15 +85,11 @@ export function findStations(hass, config = {}) {
   if (manual) {
     entries = config.entities.map(toEntry).filter((e) => e && e.entity);
   } else {
-    let ids = reg.filter((e) => e.platform === 'tankerkoenig' && String(e.entity_id).startsWith('sensor.')).map((e) => e.entity_id);
-    if (!ids.length) {
-      ids = Object.keys(states).filter((id) => {
-        const a = (states[id] && states[id].attributes) || {};
-        return id.startsWith('sensor.') && (/tankerkoenig/i.test(a.attribution || '') || (a.fuel_type && a.station_name !== undefined));
-      });
-    }
+    // 1. Integration Tankerkönig laut Register, 2. alles, was nach Spritpreis aussieht (Attribute, Einheit €, Name)
+    const ids = new Set(reg.filter((e) => e.platform === 'tankerkoenig' && String(e.entity_id).startsWith('sensor.')).map((e) => e.entity_id));
+    for (const id of Object.keys(states)) if (looksLikeFuelPrice(id, states[id])) ids.add(id);
     const ex = new Set((config.exclude || []).map(String));
-    entries = ids.filter((id) => !ex.has(id)).map((entity) => ({ entity }));
+    entries = [...ids].filter((id) => !ex.has(id)).map((entity) => ({ entity }));
   }
   const names = config.names || {};
   const home = homeOf(hass);
@@ -90,11 +106,12 @@ export function findStations(hass, config = {}) {
     if (!st) {
       const lat = Number(a.latitude);
       const lon = Number(a.longitude);
-      const street = [niceStreet(a.street), a.house_number].filter(Boolean).join(' ');
       let brand = brandName(a.brand);
+      let street = [niceStreet(a.street), a.house_number].filter(Boolean).join(' ');
       if (!brand) {
-        const fn = String(a.friendly_name || stripFuel(e.entity).replace(/_/g, ' ')).replace(/^benzinpreis\s+/i, '').replace(/\s+(super e10|super e5|super|diesel)$/i, '');
-        brand = fn;
+        const p = parseName(a.friendly_name || stripFuel(e.entity));
+        brand = p.brand;
+        if (!street) street = p.street;
       }
       st = { key, brand, street, city: niceStreet(a.city || ''), postcode: a.postcode || '', lat: Number.isFinite(lat) ? lat : null, lon: Number.isFinite(lon) ? lon : null, fuels: {}, open: null, device: r && r.device_id };
       byKey.set(key, st);
@@ -267,7 +284,8 @@ export function isFavorite(st, fav) {
 export function summary(rows, liters = 60, fav = null) {
   const open = rows.filter((r) => r.cur !== null && r.isOpen !== false);
   if (!open.length) return { text: rows.some((r) => r.cur !== null) ? 'Gerade hat keine Tankstelle geöffnet' : 'Noch keine Preise', tone: 'none', best: null };
-  const best = open.reduce((a, b) => (b.cur < a.cur || (b.cur === a.cur && (b.km ?? 99) < (a.km ?? 99)) ? b : a));
+  const tie = (r) => (isFavorite(r, fav) ? -1 : 0) + (r.km ?? 99) / 1000;
+  const best = open.reduce((a, b) => (b.cur < a.cur - 0.0004 || (Math.abs(b.cur - a.cur) <= 0.0004 && tie(b) < tie(a)) ? b : a));
   const worst = open.reduce((a, b) => (b.cur > a.cur ? b : a));
   const p = splitPrice(best.cur);
   const f = fav ? rows.find((r) => isFavorite(r, fav) && r.cur !== null) : null;
