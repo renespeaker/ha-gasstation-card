@@ -6,7 +6,7 @@ icon: mdi:gas-station
 cards:
   - type: custom:ha-gasstation-card
     theme: auto
-    favorite: sensor.benzinpreis_q1_scherer_super_e10   # Lieblingstankstelle: Stern, beim Öffnen gewählt, im Kopf verglichen
+    favorite: Q1 Fränkische        # Lieblingstankstelle (Text oder Preissensor): Stern, beim Öffnen gewählt, im Kopf verglichen
     fuel: e10                      # Sorte beim Öffnen: e10, e5 oder diesel
     liters: 60                     # Tankfüllung für „60 L = … €“
     days: 28                       # Wochenprofil aus den letzten 28 Tagen
