@@ -1,4 +1,4 @@
-# Tankkarte fÃ¼rs Wall Panel
+# Tankkarte fürs Wall Panel
 
 Eine Seite für Home Assistant, gebaut für ein Wall Panel (1280 × 1024, quer): alle Tankstellen der Integration **Tankerkönig** auf einen Blick. Wo ist es gerade am günstigsten, wie weit ist es dorthin, was kostet die Tankfüllung, und **zu welcher Uhrzeit lohnt sich das Tanken**.
 
