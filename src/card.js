@@ -22,7 +22,7 @@ import {
   openingLines,
 } from './logic.js';
 
-const VERSION = '0.1.5';
+const VERSION = '0.1.6';
 const DESIGN_W = 1280;
 const DESIGN_H = 1024;
 const HOUR = 3600000;
@@ -299,7 +299,7 @@ class HaGasstationCard extends HTMLElement {
     const rows = this._rows();
     if (!rows.length) {
       this._stage.innerHTML = `<div class="c head">${this._headHtml(now, { text: 'Keine Tankstellen gefunden', tone: 'none' })}</div>
-        <div class="c" style="grid-column:1/3"><div class="empty"><div>Keine Spritpreis-Sensoren gefunden.<br>Unter <b>entities</b> lassen sie sich einzeln eintragen, z. B. <b>- sensor.benzinpreis_q1_scherer_super_e10</b>.</div></div></div>`;
+        <div class="c" style="grid-column:1/3"><div class="empty"><div>Keine Spritpreis-Sensoren gefunden.<br>Unter <b>entities</b> lassen sie sich einzeln eintragen, z. B. <b>- sensor.benzinpreis_q1_lindenallee_super_e10</b>.</div></div></div>`;
       return;
     }
     const sum = summary(rows, Number(c.liters) || 60, c.favorite);

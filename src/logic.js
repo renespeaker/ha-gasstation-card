@@ -26,7 +26,7 @@ export function brandName(brand) {
   return BRANDS[b.toUpperCase()] || b;
 }
 
-/** Straßen in Großbuchstaben lesbar machen: „KÖNIGSWINTERER STR.“ → „Königswinterer Str.“ */
+/** Straßen in Großbuchstaben lesbar machen: „BERLINER STR.“ → „Berliner Str.“ */
 export function niceStreet(s) {
   const t = String(s || '').trim().replace(/\s+/g, ' ');
   if (!t || t !== t.toUpperCase() || !/[A-ZÄÖÜ]{3}/.test(t)) return t;
@@ -44,7 +44,7 @@ export function looksLikeFuelPrice(id, state) {
   return named && (!unit || /€|eur/i.test(unit));
 }
 
-/** „Benzinpreis ESSO Tankstelle St. Augustiner Str. Super E10“ → { brand: 'Esso', street: 'St. Augustiner Str.' } */
+/** „Benzinpreis ESSO Tankstelle Gartenstr. Super E10“ → { brand: 'Esso', street: 'Gartenstr.' } */
 export function parseName(name) {
   const t = String(name || '').replace(/_/g, ' ').replace(/^(benzinpreis|spritpreis|tankstelle)\s+/i, '').replace(/\s+(super\s*e10|super\s*e5|super\s*plus|super|e10|e5|diesel)$/i, '').trim();
   const w = t.split(/\s+/);
@@ -272,7 +272,7 @@ export function sortRows(rows, by = 'price') {
   return rows.slice().sort((a, b) => rank(a) - rank(b) || (by === 'distance' ? (a.km ?? 99) - (b.km ?? 99) : (a.cur ?? 9) - (b.cur ?? 9)) || (a.km ?? 99) - (b.km ?? 99) || a.name.localeCompare(b.name, 'de'));
 }
 
-/** Ist das die Lieblingstankstelle? `fav` ist ein Preissensor der Tankstelle oder ein Text wie „Q1 Fränkische“. */
+/** Ist das die Lieblingstankstelle? `fav` ist ein Preissensor der Tankstelle oder ein Text wie „Q1 Lindenallee“. */
 export function isFavorite(st, fav) {
   if (!fav || !st) return false;
   const f = String(fav).trim();

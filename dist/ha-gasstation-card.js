@@ -28,7 +28,7 @@ function brandName(brand) {
   return BRANDS[b.toUpperCase()] || b;
 }
 
-/** Straßen in Großbuchstaben lesbar machen: „KÖNIGSWINTERER STR.“ → „Königswinterer Str.“ */
+/** Straßen in Großbuchstaben lesbar machen: „BERLINER STR.“ → „Berliner Str.“ */
 function niceStreet(s) {
   const t = String(s || '').trim().replace(/\s+/g, ' ');
   if (!t || t !== t.toUpperCase() || !/[A-ZÄÖÜ]{3}/.test(t)) return t;
@@ -46,7 +46,7 @@ function looksLikeFuelPrice(id, state) {
   return named && (!unit || /€|eur/i.test(unit));
 }
 
-/** „Benzinpreis ESSO Tankstelle St. Augustiner Str. Super E10“ → { brand: 'Esso', street: 'St. Augustiner Str.' } */
+/** „Benzinpreis ESSO Tankstelle Gartenstr. Super E10“ → { brand: 'Esso', street: 'Gartenstr.' } */
 function parseName(name) {
   const t = String(name || '').replace(/_/g, ' ').replace(/^(benzinpreis|spritpreis|tankstelle)\s+/i, '').replace(/\s+(super\s*e10|super\s*e5|super\s*plus|super|e10|e5|diesel)$/i, '').trim();
   const w = t.split(/\s+/);
@@ -274,7 +274,7 @@ function sortRows(rows, by = 'price') {
   return rows.slice().sort((a, b) => rank(a) - rank(b) || (by === 'distance' ? (a.km ?? 99) - (b.km ?? 99) : (a.cur ?? 9) - (b.cur ?? 9)) || (a.km ?? 99) - (b.km ?? 99) || a.name.localeCompare(b.name, 'de'));
 }
 
-/** Ist das die Lieblingstankstelle? `fav` ist ein Preissensor der Tankstelle oder ein Text wie „Q1 Fränkische“. */
+/** Ist das die Lieblingstankstelle? `fav` ist ein Preissensor der Tankstelle oder ein Text wie „Q1 Lindenallee“. */
 function isFavorite(st, fav) {
   if (!fav || !st) return false;
   const f = String(fav).trim();
@@ -323,7 +323,7 @@ function openingLines(resp) {
 }
 
 
-const VERSION = '0.1.5';
+const VERSION = '0.1.6';
 const DESIGN_W = 1280;
 const DESIGN_H = 1024;
 const HOUR = 3600000;
@@ -600,7 +600,7 @@ class HaGasstationCard extends HTMLElement {
     const rows = this._rows();
     if (!rows.length) {
       this._stage.innerHTML = `<div class="c head">${this._headHtml(now, { text: 'Keine Tankstellen gefunden', tone: 'none' })}</div>
-        <div class="c" style="grid-column:1/3"><div class="empty"><div>Keine Spritpreis-Sensoren gefunden.<br>Unter <b>entities</b> lassen sie sich einzeln eintragen, z. B. <b>- sensor.benzinpreis_q1_scherer_super_e10</b>.</div></div></div>`;
+        <div class="c" style="grid-column:1/3"><div class="empty"><div>Keine Spritpreis-Sensoren gefunden.<br>Unter <b>entities</b> lassen sie sich einzeln eintragen, z. B. <b>- sensor.benzinpreis_q1_lindenallee_super_e10</b>.</div></div></div>`;
       return;
     }
     const sum = summary(rows, Number(c.liters) || 60, c.favorite);

@@ -4,8 +4,8 @@ import { fuelOf, brandName, niceStreet, findStations, fuelsAvailable, splitPrice
 import { makeHass, NOW } from './fixture.mjs';
 
 test('Sorte erkennen', () => {
-  assert.equal(fuelOf('sensor.benzinpreis_q1_scherer_super_e10'), 'e10');
-  assert.equal(fuelOf('sensor.benzinpreis_q1_scherer_super'), 'e5');
+  assert.equal(fuelOf('sensor.benzinpreis_q1_lindenallee_super_e10'), 'e10');
+  assert.equal(fuelOf('sensor.benzinpreis_q1_lindenallee_super'), 'e5');
   assert.equal(fuelOf('sensor.aral_x_super_e5_2'), 'e5');
   assert.equal(fuelOf('sensor.aral_x_diesel'), 'diesel');
   assert.equal(fuelOf('sensor.irgendwas', { fuel_type: 'diesel' }), 'diesel');
@@ -16,8 +16,8 @@ test('Namen lesbar', () => {
   assert.equal(brandName('ARAL'), 'Aral');
   assert.equal(brandName('bft'), 'bft');
   assert.equal(brandName('Q1'), 'Q1');
-  assert.equal(niceStreet('KÖNIGSWINTERER STR.'), 'Königswinterer Str.');
-  assert.equal(niceStreet('St. Augustiner Str.'), 'St. Augustiner Str.');
+  assert.equal(niceStreet('BERLINER STR.'), 'Berliner Str.');
+  assert.equal(niceStreet('St. Martin-Str.'), 'St. Martin-Str.');
 });
 
 test('Tankstellen finden und je Station bündeln', () => {
@@ -26,17 +26,17 @@ test('Tankstellen finden und je Station bündeln', () => {
   assert.equal(s.length, 21);
   const q1 = s.find((x) => x.brand === 'Q1');
   assert.deepEqual(Object.keys(q1.fuels), ['e10', 'e5', 'diesel']);
-  assert.equal(q1.fuels.e10, 'sensor.benzinpreis_q1_scherer_super_e10');
-  assert.equal(q1.open, 'binary_sensor.benzinpreis_q1_scherer_status');
+  assert.equal(q1.fuels.e10, 'sensor.benzinpreis_q1_lindenallee_super_e10');
+  assert.equal(q1.open, 'binary_sensor.benzinpreis_q1_lindenallee_status');
   assert.ok(q1.km > 1 && q1.km < 1.5);
   assert.deepEqual(fuelsAvailable(s), ['e10', 'e5', 'diesel']);
   // ohne Register (ältere Oberfläche): über Attribute
   const h2 = { ...h, entities: undefined };
   assert.equal(findStations(h2).length, 21);
   // feste Liste mit eigenem Namen
-  const only = findStations(h, { entities: [{ entity: 'sensor.benzinpreis_q1_scherer_super_e10', name: 'Q1 Scherer' }, 'sensor.jet_bornheimer_str_145_super_e10'] });
-  assert.deepEqual(only.map((x) => x.name), ['Q1 Scherer', 'JET']);
-  assert.equal(findStations(h, { exclude: ['sensor.jet_bornheimer_str_145_super_e10'] }).find((x) => x.brand === 'JET').fuels.e10, undefined);
+  const only = findStations(h, { entities: [{ entity: 'sensor.benzinpreis_q1_lindenallee_super_e10', name: 'Q1 Lindenallee' }, 'sensor.jet_bahnhofstr_45_super_e10'] });
+  assert.deepEqual(only.map((x) => x.name), ['Q1 Lindenallee', 'JET']);
+  assert.equal(findStations(h, { exclude: ['sensor.jet_bahnhofstr_45_super_e10'] }).find((x) => x.brand === 'JET').fuels.e10, undefined);
 });
 
 test('Preise anzeigen', () => {
@@ -89,34 +89,34 @@ test('Verlauf lesen', () => {
 test('Lieblingstankstelle', () => {
   const st = findStations(makeHass());
   const q1 = st.find((x) => x.brand === 'Q1');
-  assert.ok(isFavorite(q1, 'sensor.benzinpreis_q1_scherer_super_e10'));
-  assert.ok(isFavorite(q1, 'sensor.benzinpreis_q1_scherer_diesel'));
-  assert.ok(isFavorite(q1, 'Q1 Fränkische'));
+  assert.ok(isFavorite(q1, 'sensor.benzinpreis_q1_lindenallee_super_e10'));
+  assert.ok(isFavorite(q1, 'sensor.benzinpreis_q1_lindenallee_diesel'));
+  assert.ok(isFavorite(q1, 'Q1 Lindenallee'));
   assert.ok(!isFavorite(q1, 'Aral'));
   const rows = [
-    { name: 'JET', street: 'Bornheimer Str. 145', cur: 1.689, isOpen: true, km: 4.6, fuels: {} },
-    { name: 'Q1', street: 'Fränkische Str. 15', cur: 1.719, isOpen: true, km: 1.2, fuels: { e10: 'sensor.q1_e10' } },
+    { name: 'JET', street: 'Bahnhofstr. 45', cur: 1.689, isOpen: true, km: 4.6, fuels: {} },
+    { name: 'Q1', street: 'Lindenallee 15', cur: 1.719, isOpen: true, km: 1.2, fuels: { e10: 'sensor.q1_e10' } },
   ];
-  assert.equal(summary(rows, 60, 'sensor.q1_e10').text, 'Q1 Fränkische Str. 15 1,719 € · +3 ct ggü. JET Bornheimer Str. 145 (1,80 € bei 60 L)');
+  assert.equal(summary(rows, 60, 'sensor.q1_e10').text, 'Q1 Lindenallee 15 1,719 € · +3 ct ggü. JET Bahnhofstr. 45 (1,80 € bei 60 L)');
   assert.equal(summary(rows, 60, 'sensor.q1_e10').tone, 'warn');
   rows[1].cur = 1.689;
-  assert.equal(summary(rows, 60, 'sensor.q1_e10').text, 'Q1 Fränkische Str. 15 1,689 € · gerade am günstigsten');
+  assert.equal(summary(rows, 60, 'sensor.q1_e10').text, 'Q1 Lindenallee 15 1,689 € · gerade am günstigsten');
 });
 
 test('Sensoren ohne Tankerkönig-Plattform (nur Name und €)', () => {
   const states = {
-    'sensor.benzinpreis_esso_tankstelle_st_augustiner_str_super_e10': { state: '1.729', attributes: { friendly_name: 'Benzinpreis ESSO Tankstelle St. Augustiner Str. Super E10', unit_of_measurement: '€' } },
-    'sensor.benzinpreis_q1_scherer_super_e10': { state: '1.719', attributes: { friendly_name: 'Benzinpreis Q1 Scherer Super E10', unit_of_measurement: '€' } },
+    'sensor.benzinpreis_esso_tankstelle_gartenstr_super_e10': { state: '1.729', attributes: { friendly_name: 'Benzinpreis ESSO Tankstelle Gartenstr. Super E10', unit_of_measurement: '€' } },
+    'sensor.benzinpreis_q1_lindenallee_super_e10': { state: '1.719', attributes: { friendly_name: 'Benzinpreis Q1 Lindenallee Super E10', unit_of_measurement: '€' } },
     'sensor.benzinpreis_rewe_tankstelle_super_e10': { state: '1.709', attributes: { unit_of_measurement: 'EUR' } },
     'sensor.bmw_528i_tankinhalt': { state: '40', attributes: { unit_of_measurement: 'L' } },
     'sensor.strompreis': { state: '0.31', attributes: { unit_of_measurement: '€/kWh' } },
   };
-  const entities = { 'sensor.benzinpreis_q1_scherer_super_e10': { entity_id: 'sensor.benzinpreis_q1_scherer_super_e10', platform: 'template' } };
+  const entities = { 'sensor.benzinpreis_q1_lindenallee_super_e10': { entity_id: 'sensor.benzinpreis_q1_lindenallee_super_e10', platform: 'template' } };
   const st = findStations({ states, entities });
-  assert.deepEqual(st.map((s) => [s.brand, s.street]), [['Esso', 'St. Augustiner Str.'], ['Q1', 'Scherer'], ['REWE', '']]);
-  assert.equal(st[1].fuels.e10, 'sensor.benzinpreis_q1_scherer_super_e10');
+  assert.deepEqual(st.map((s) => [s.brand, s.street]), [['Esso', 'Gartenstr.'], ['Q1', 'Lindenallee'], ['REWE', '']]);
+  assert.equal(st[1].fuels.e10, 'sensor.benzinpreis_q1_lindenallee_super_e10');
   assert.equal(st[0].km, null);
-  assert.ok(isFavorite(st[1], 'sensor.benzinpreis_q1_scherer_super_e10'));
+  assert.ok(isFavorite(st[1], 'sensor.benzinpreis_q1_lindenallee_super_e10'));
 });
 
 test('Gleichstand: Favorit gilt als günstigste', () => {
