@@ -7,7 +7,7 @@ const card = readFileSync('dist/ha-gasstation-card.js', 'utf8');
 const fixture = readFileSync('test/fixture.mjs', 'utf8').replace(/^export /gm, '');
 const shots = [
   ['docs/vorschau.png', { dark: false }, null],
-  ['docs/vorschau-dunkel.png', { dark: true }, 'sensor.benzinpreis_aral_konigswinterer_str_super_e10'],
+  ['docs/vorschau-dunkel.png', { dark: true }, 'sensor.benzinpreis_aral_berliner_str_super_e10'],
 ];
 const browser = await chromium.launch();
 for (const [file, opts, sel] of shots) {
@@ -17,7 +17,7 @@ for (const [file, opts, sel] of shots) {
   await page.setContent(`<html><body style="margin:0"><div id="w" style="width:1280px;height:1024px"></div>
     <script>${card}</script><script>${fixture}
     const el = document.createElement('ha-gasstation-card');
-    el.setConfig({ theme: 'auto', height: '1024px', favorite: 'sensor.benzinpreis_q1_scherer_super_e10' ${sel ? `, selected: '${sel}'` : ''} });
+    el.setConfig({ theme: 'auto', height: '1024px', favorite: 'sensor.benzinpreis_q1_lindenallee_super_e10' ${sel ? `, selected: '${sel}'` : ''} });
     el._now = () => NOW;
     document.getElementById('w').appendChild(el);
     el.hass = makeHass(${JSON.stringify(opts)});

@@ -6,7 +6,7 @@ Eine Seite für Home Assistant, gebaut für ein Wall Panel (1280 × 1024, quer):
 
 ![Vorschau mit Beispieldaten, dunkel](docs/vorschau-dunkel.png)
 
-*Vorschau mit Beispieldaten (Tankstellen rund um Bonn-Beuel, Preise ausgedacht).*
+*Vorschau mit Beispieldaten (Tankstellen Orte, Adressen und Preise ausgedacht).*
 
 Gleiches Aussehen wie die anderen Wall-Panel-Karten, hell und dunkel, siehe [docs/design-system.md](docs/design-system.md).
 
@@ -36,7 +36,7 @@ Die Karte bündelt alle Einträge, die Sensoren müssen nicht umbenannt werden. 
 
 1. HACS → Menü oben rechts → **Benutzerdefinierte Repositories**.
 2. `https://github.com/renespeaker/ha-gasstation-card` eintragen, Typ **Dashboard**.
-3. „Tanken“ herunterladen und den Browser neu laden.
+3. „ha-gasstation-card“ herunterladen und den Browser neu laden.
 
 Ohne HACS: `dist/ha-gasstation-card.js` nach `/config/www/` kopieren und unter Einstellungen → Dashboards → Ressourcen als `/local/ha-gasstation-card.js` (JavaScript-Modul) eintragen.
 
@@ -51,7 +51,7 @@ path: tanken
 cards:
   - type: custom:ha-gasstation-card
     theme: auto
-    favorite: Q1 Fränkische
+    favorite: Q1 Lindenallee
 ```
 
 Das reicht: Die Karte findet alle Tankerkönig-Sensoren selbst, gibt es keine, nimmt sie jeden Sensor, der nach Spritpreis aussieht (Name mit Benzinpreis/Sprit/Tankstelle, endet auf `_super_e10`, `_super`, `_e5` oder `_diesel`, Einheit €). Sie fasst E10, E5 und Diesel je Tankstelle zusammen und nimmt Marke und Straße als Namen. Weitere Optionen ([Beispiel](examples/wandpanel.yaml)):
@@ -60,12 +60,12 @@ Das reicht: Die Karte findet alle Tankerkönig-Sensoren selbst, gibt es keine, n
 |---|---|
 | `theme` | `light` (Standard), `dark` oder `auto` (folgt Home Assistant) |
 | `title` | Überschrift, Standard „Tanken“ |
-| `favorite` | Lieblingstankstelle: ein Preissensor von ihr (oder Text wie `Q1 Fränkische`). Bekommt einen Stern, ist beim Öffnen gewählt, und der Kopf sagt, wie viel sie teurer ist als die günstigste |
+| `favorite` | Lieblingstankstelle: ein Preissensor von ihr (oder Text wie `Q1 Lindenallee`). Bekommt einen Stern, ist beim Öffnen gewählt, und der Kopf sagt, wie viel sie teurer ist als die günstigste |
 | `fuel` | Sorte beim Öffnen: `e10` (Standard), `e5` oder `diesel` |
 | `liters` | Tankfüllung in Litern, Standard 60 |
 | `sort` | `price` (Standard) oder `distance` |
-| `entities` | Liste der Preissensoren statt aller automatisch. Auch `{ entity: sensor.x, name: Q1 Scherer }` |
-| `names` | Namen ändern: `sensor.x: Q1 Scherer` |
+| `entities` | Liste der Preissensoren statt aller automatisch. Auch `{ entity: sensor.x, name: Q1 Lindenallee }` |
+| `names` | Namen ändern: `sensor.x: Q1 Lindenallee` |
 | `exclude` | Preissensoren ausblenden (Liste von Entitäts-IDs) |
 | `selected` | Preissensor der Tankstelle, die beim Öffnen gewählt ist, sonst die günstigste |
 | `days` | Wie viele Tage ins Wochenraster eingehen, Standard 28 |

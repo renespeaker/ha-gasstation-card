@@ -6,12 +6,12 @@ icon: mdi:gas-station
 cards:
   - type: custom:ha-gasstation-card
     theme: auto
-    favorite: Q1 Fränkische        # Lieblingstankstelle (Text oder Preissensor): Stern, beim Öffnen gewählt, im Kopf verglichen
+    favorite: Q1 Lindenallee        # Lieblingstankstelle (Text oder Preissensor): Stern, beim Öffnen gewählt, im Kopf verglichen
     fuel: e10                      # Sorte beim Öffnen: e10, e5 oder diesel
     liters: 60                     # Tankfüllung für „60 L = … €“
     days: 28                       # Wochenprofil aus den letzten 28 Tagen
     # sort: distance               # Liste nach Entfernung statt nach Preis
     # names:                       # nur nötig, wenn ein Name anders heißen soll
-    #   sensor.benzinpreis_q1_scherer_super_e10: Q1 Scherer
+    #   sensor.benzinpreis_q1_lindenallee_super_e10: Q1 Lindenallee
     # exclude:                     # einzelne Preissensoren ausblenden
-    #   - sensor.aral_romerstr_102_super_e10
+    #   - sensor.aral_bahnhofplatz_2_super_e10
