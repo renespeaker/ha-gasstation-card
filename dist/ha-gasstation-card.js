@@ -827,7 +827,7 @@ if (!customElements.get('ha-gasstation-card')) {
   window.customCards = window.customCards || [];
   window.customCards.push({
     type: 'ha-gasstation-card',
-    name: 'Tanken',
+    name: 'ha-gasstation-card',
     description: 'Spritpreise aller Tankerkönig-Tankstellen: günstigste jetzt, Verlauf und wann sich das Tanken lohnt.',
   });
   console.info(`%c ha-gasstation-card ${VERSION} `, 'background:#1E9E7A;color:#fff;border-radius:3px');
