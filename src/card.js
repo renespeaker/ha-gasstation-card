@@ -22,7 +22,7 @@ import {
   openingLines,
 } from './logic.js';
 
-const VERSION = '0.1.6';
+const VERSION = '0.1.7';
 const DESIGN_W = 1280;
 const DESIGN_H = 1024;
 const HOUR = 3600000;
@@ -75,7 +75,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .seg{display:flex;border:1px solid var(--border);border-radius:10px;overflow:hidden;flex:none}
 .seg button{height:44px;padding:0 16px;font-size:14px;font-weight:700;color:var(--muted)}
 .seg button+button{border-left:1px solid var(--border)}
-.seg button.on{background:var(--inner);color:var(--text)}
+.seg button.on{background:var(--text);color:var(--card)}
 .head .clock{text-align:right;flex:none}
 .head .clock b{font-size:34px;font-weight:700;display:block;line-height:1}
 .head .clock span{font-size:13px;color:var(--muted)}
